@@ -1,7 +1,11 @@
 # Secrets
+.env
 backend/.env
 backend/.env.example
 !backend/.env.example
+
+# Local Compose override (Tailscale, homelab)
+tailscale.docker-compose.override.yml
 
 # OS / editor
 .DS_Store
