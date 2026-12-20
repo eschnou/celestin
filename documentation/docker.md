@@ -81,6 +81,22 @@ With `COOKIE_SECURE=auto`, behind an HTTPS proxy or with Caddy-managed TLS the c
 HTTP it travels in clear, as the password does. Put a TLS proxy in front before exposing the instance beyond
 a trusted network.
 
+### Behind Tailscale
+
+To reach an instance only from a private tailnet, in HTTPS, without touching the image: a
+`../docker-compose.override.yml` beside `docker-compose.yml` (loaded automatically; gitignored, as is `.env`)
+adds a `tailscale/tailscale` sidecar and gives `celestin` its network (`network_mode: service:tailscale`,
+`ports: !reset []`, so nothing is published on the LAN). `tailscale serve` terminates TLS for
+`https://<TS_HOSTNAME>.<tailnet>.ts.net` and proxies to `http://127.0.0.1:8080`; Caddy believes its
+`X-Forwarded-Proto` (loopback is a private range), so the default `COOKIE_SECURE=auto` makes the cookie `Secure`.
+The application's variables come from `.env` through `env_file`; the sidecar reads `TS_AUTHKEY` and
+`TS_HOSTNAME` from the same file by interpolation. Needs Compose ≥ 2.24, and MagicDNS and HTTPS certificates
+enabled for the tailnet. Use a single-use auth key: the node's state is kept in the `tailscale-state` volume, and
+`env_file` passes the key to the `celestin` container too, where it is useless once the node is registered.
+
+Practically, rename `../tailscale.docker-compose.override.yml` to `../docker-compose.override.yml`,
+and keep it beside the `docker-compose.yml` and `.env` files.
+
 ## Operating it
 
 ```sh
